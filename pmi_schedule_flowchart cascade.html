@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMI Schedule Management - Cascading Flow</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .title {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .flow-diagram {
+            position: relative;
+            width: 100%;
+            min-height: 800px;
+        }
+        
+        .node {
+            position: absolute;
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            font-weight: 600;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            min-width: 200px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(52, 152, 219, 0.4);
+            border-color: #e74c3c;
+        }
+        
+        .node.primary {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            border-color: #f39c12;
+            font-size: 1.2em;
+            min-width: 250px;
+        }
+        
+        .node.secondary {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            border-color: #ecf0f1;
+        }
+        
+        .node.tertiary {
+            background: linear-gradient(145deg, #27ae60, #229954);
+            border-color: #f1c40f;
+            font-size: 0.9em;
+            min-width: 180px;
+        }
+        
+        .connection {
+            position: absolute;
+            background: #3498db;
+            height: 3px;
+            border-radius: 2px;
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.4);
+        }
+        
+        .connection.curved {
+            border: 3px solid #3498db;
+            background: none;
+            border-radius: 20px;
+        }
+        
+        /* Node positioning */
+        .eco-main { top: 20px; left: 50%; transform: translateX(-50%); }
+        
+        .planning-group { top: 120px; }
+        .plan-schedule { left: 100px; }
+        .create-wbs { left: 350px; }
+        .define-activities { left: 600px; }
+        .estimate-resources { left: 850px; }
+        .estimate-durations { left: 1100px; }
+        
+        .development-group { top: 240px; }
+        .develop-schedule { left: 300px; }
+        .risk-planning { left: 600px; }
+        .integration-planning { left: 900px; }
+        
+        .control-group { top: 360px; }
+        .control-schedule { left: 200px; }
+        .change-control { left: 500px; }
+        .communications { left: 800px; }
+        .stakeholder-mgmt { left: 1100px; }
+        
+        .monitoring-group { top: 480px; }
+        .risk-monitoring { left: 150px; }
+        .performance-reporting { left: 450px; }
+        .coordination { left: 750px; }
+        .quality-control { left: 1050px; }
+        
+        .outcomes-group { top: 600px; }
+        .schedule-adherence { left: 100px; }
+        .resource-optimization { left: 350px; }
+        .stakeholder-satisfaction { left: 600px; }
+        .risk-mitigation { left: 850px; }
+        .deliverable-excellence { left: 1100px; }
+        
+        .detail-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 350px;
+            background: rgba(44, 62, 80, 0.95);
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+            display: none;
+            max-height: 90vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+        }
+        
+        .detail-panel h3 {
+            color: #3498db;
+            margin-top: 0;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .detail-panel .section {
+            margin-bottom: 15px;
+        }
+        
+        .detail-panel .label {
+            color: #f39c12;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .detail-panel ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        /* Connections - simplified for clarity */
+        .conn1 { top: 90px; left: 50%; width: 3px; height: 30px; transform: translateX(-50%); }
+        .conn2 { top: 150px; left: 50%; width: 600px; height: 3px; transform: translateX(-50%); }
+        .conn3 { top: 210px; left: 375px; width: 3px; height: 30px; }
+        .conn4 { top: 270px; left: 50%; width: 700px; height: 3px; transform: translateX(-50%); }
+        .conn5 { top: 330px; left: 275px; width: 3px; height: 30px; }
+        .conn6 { top: 390px; left: 50%; width: 1000px; height: 3px; transform: translateX(-50%); }
+        .conn7 { top: 450px; left: 225px; width: 3px; height: 30px; }
+        .conn8 { top: 510px; left: 50%; width: 1100px; height: 3px; transform: translateX(-50%); }
+        .conn9 { top: 570px; left: 175px; width: 3px; height: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">PMI Schedule Management - Cascading Flow</div>
+        
+        <div class="flow-diagram">
+            <!-- Main ECO Node -->
+            <div class="node primary eco-main" onclick="showDetail('eco')">
+                ECO 2.6<br>Plan and Manage Schedule
+            </div>
+            
+            <!-- Planning Level -->
+            <div class="node secondary planning-group plan-schedule" onclick="showDetail('planSchedule')">
+                Plan Schedule<br>Management
+            </div>
+            <div class="node secondary planning-group create-wbs" onclick="showDetail('createWbs')">
+                Create WBS
+            </div>
+            <div class="node secondary planning-group define-activities" onclick="showDetail('defineActivities')">
+                Define Activities
+            </div>
+            <div class="node secondary planning-group estimate-resources" onclick="showDetail('estimateResources')">
+                Estimate Activity<br>Resources
+            </div>
+            <div class="node secondary planning-group estimate-durations" onclick="showDetail('estimateDurations')">
+                Estimate Activity<br>Durations
+            </div>
+            
+            <!-- Development Level -->
+            <div class="node secondary development-group develop-schedule" onclick="showDetail('developSchedule')">
+                Develop Schedule
+            </div>
+            <div class="node secondary development-group risk-planning" onclick="showDetail('riskPlanning')">
+                Plan Risk<br>Responses
+            </div>
+            <div class="node secondary development-group integration-planning" onclick="showDetail('integrationPlanning')">
+                Integration<br>Planning
+            </div>
+            
+            <!-- Control Level -->
+            <div class="node secondary control-group control-schedule" onclick="showDetail('controlSchedule')">
+                Control Schedule
+            </div>
+            <div class="node secondary control-group change-control" onclick="showDetail('changeControl')">
+                Integrated Change<br>Control
+            </div>
+            <div class="node secondary control-group communications" onclick="showDetail('communications')">
+                Monitor<br>Communications
+            </div>
+            <div class="node secondary control-group stakeholder-mgmt" onclick="showDetail('stakeholderMgmt')">
+                Manage Stakeholder<br>Engagement
+            </div>
+            
+            <!-- Monitoring Level -->
+            <div class="node secondary monitoring-group risk-monitoring" onclick="showDetail('riskMonitoring')">
+                Monitor Risks /<br>Implement Responses
+            </div>
+            <div class="node secondary monitoring-group performance-reporting" onclick="showDetail('performanceReporting')">
+                Performance<br>Reporting
+            </div>
+            <div class="node secondary monitoring-group coordination" onclick="showDetail('coordination')">
+                Coordinate<br>Operations
+            </div>
+            <div class="node secondary monitoring-group quality-control" onclick="showDetail('qualityControl')">
+                Quality<br>Control
+            </div>
+            
+            <!-- Outcomes Level -->
+            <div class="node tertiary outcomes-group schedule-adherence" onclick="showDetail('scheduleAdherence')">
+                Schedule<br>Adherence
+            </div>
+            <div class="node tertiary outcomes-group resource-optimization" onclick="showDetail('resourceOptimization')">
+                Resource<br>Optimization
+            </div>
+            <div class="node tertiary outcomes-group stakeholder-satisfaction" onclick="showDetail('stakeholderSatisfaction')">
+                Stakeholder<br>Communication
+            </div>
+            <div class="node tertiary outcomes-group risk-mitigation" onclick="showDetail('riskMitigation')">
+                Risk<br>Mitigation
+            </div>
+            <div class="node tertiary outcomes-group deliverable-excellence" onclick="showDetail('deliverableExcellence')">
+                Deliverable<br>Excellence
+            </div>
+            
+            <!-- Connections -->
+            <div class="connection conn1"></div>
+            <div class="connection conn2"></div>
+            <div class="connection conn3"></div>
+            <div class="connection conn4"></div>
+            <div class="connection conn5"></div>
+            <div class="connection conn6"></div>
+            <div class="connection conn7"></div>
+            <div class="connection conn8"></div>
+            <div class="connection conn9"></div>
+        </div>
+        
+        <!-- Detail Panel -->
+        <div class="detail-panel" id="detailPanel">
+            <button class="close-btn" onclick="hideDetail()">×</button>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const scheduleData = {
+            eco: {
+                title: "ECO 2.6 - Plan and Manage Schedule",
+                taskRef: "Foundation for 2.6.1–2.6.6",
+                enablers: ["1.2 Manage stakeholder expectations", "1.3 Evaluate project context", "1.4 Identify key deliverables"],
+                description: "Comprehensive schedule management across project lifecycle",
+                tools: ["Expert Judgment", "Stakeholder Analysis", "Historical Information", "PMIS"],
+                outputs: ["Project Charter", "Schedule Management Plan", "Schedule Baseline", "Performance Reports"],
+                approaches: {
+                    predictive: "Detailed upfront planning with fixed baselines",
+                    agile: "Iterative planning with adaptive scheduling",
+                    hybrid: "Combined approach with fixed milestones and adaptive delivery"
+                }
+            },
+            planSchedule: {
+                title: "Plan Schedule Management",
+                taskRef: "2.6.3 Prepare schedule based on methodology",
+                enablers: ["2.1.3 Recommend PM approaches", "2.3.1 Determine budget", "2.4.1 Identify resources"],
+                description: "Define scheduling strategy, estimation approach, tools, and calendars",
+                tools: ["Expert Judgment", "Data Analysis", "Meetings", "PMIS", "Analytical Techniques"],
+                outputs: ["Schedule Management Plan", "Activity Templates", "Tool Configuration"],
+                approaches: {
+                    predictive: "Define conventions (units, precision, thresholds)",
+                    agile: "Sprint cadence, backlog policies, DoR/DoD",
+                    hybrid: "Predictive baseline + agile iteration cadence"
+                }
+            },
+            createWbs: {
+                title: "Create WBS",
+                taskRef: "2.2.4 Create work breakdown structure",
+                enablers: ["2.2.1 Define requirements", "2.2.2 Determine deliverables", "2.2.3 Manage scope creep"],
+                description: "Break down scope into work packages; foundation for activities",
+                tools: ["Decomposition", "Expert Judgment", "Mind Mapping", "Templates", "Workshops"],
+                outputs: ["WBS", "WBS Dictionary", "Scope Baseline", "Work Packages"],
+                approaches: {
+                    predictive: "Full WBS upfront with detailed work packages",
+                    agile: "Backlog hierarchy (epics → features → stories)",
+                    hybrid: "Baseline WBS + evolving backlog"
+                }
+            },
+            defineActivities: {
+                title: "Define Activities",
+                taskRef: "2.6.1 Estimate project tasks",
+                enablers: ["2.2.4 Create WBS", "2.6.2 Use benchmarks", "2.6.6 Coordinate projects"],
+                description: "Identify specific tasks from work packages; create milestone list",
+                tools: ["Decomposition", "Rolling Wave", "Templates", "Expert Judgment", "Progressive Elaboration"],
+                outputs: ["Activity List", "Activity Attributes", "Milestone List", "Network Diagrams"],
+                approaches: {
+                    predictive: "Decompose WBS to activities; rolling wave for distant work",
+                    agile: "Backlog refinement per sprint with DoR",
+                    hybrid: "Near-term detailed, future in backlog epics"
+                }
+            },
+            estimateResources: {
+                title: "Estimate Activity Resources",
+                taskRef: "2.4.2 Determine resource requirements",
+                enablers: ["2.3.1 Determine budget", "2.6.1 Estimate tasks", "2.5.1 Identify risks"],
+                description: "Determine resource types, quantities, and availability",
+                tools: ["Bottom-Up Estimating", "Analogous", "Parametric", "Resource Calendars", "RBS"],
+                outputs: ["Resource Requirements", "Resource Breakdown Structure", "Resource Calendars"],
+                approaches: {
+                    predictive: "Detailed resource roles, quantities, calendars per activity",
+                    agile: "Stable cross-functional team with WIP limits",
+                    hybrid: "Fixed team + specialty resources for peaks"
+                }
+            },
+            estimateDurations: {
+                title: "Estimate Activity Durations",
+                taskRef: "2.6.1 Estimate tasks, 2.6.2 Use benchmarks",
+                enablers: ["2.4.2 Resource requirements", "2.5.1 Identify risks", "2.3.1 Budget needs"],
+                description: "Assign time estimates using resource info; apply reserves",
+                tools: ["Analogous", "Parametric", "Three-Point (PERT)", "Reserve Analysis", "Expert Judgment"],
+                outputs: ["Duration Estimates", "Basis of Estimates", "Reserve Documentation"],
+                approaches: {
+                    predictive: "3-Point/PERT, Bottom-Up; add contingency reserves",
+                    agile: "Relative sizing (story points), velocity, cycle time",
+                    hybrid: "PERT on critical tasks + velocity-based iteration planning"
+                }
+            },
+            developSchedule: {
+                title: "Develop Schedule",
+                taskRef: "2.6.3 Prepare schedule, 2.6.6 Coordinate operations",
+                enablers: ["2.4.3 Manage resources", "2.5.1 Identify risks", "2.3.2 Estimate budget"],
+                description: "Integrate activities, dependencies, durations; identify critical path",
+                tools: ["Critical Path Method", "Resource Optimization", "Schedule Compression", "Monte Carlo", "Agile Planning"],
+                outputs: ["Project Schedule", "Schedule Baseline", "Schedule Data", "Change Requests"],
+                approaches: {
+                    predictive: "CPM, resource leveling/smoothing, compression, baseline",
+                    agile: "Release roadmap, iteration planning, burn charts",
+                    hybrid: "Baseline milestones + sprint cadence"
+                }
+            },
+            controlSchedule: {
+                title: "Control Schedule",
+                taskRef: "2.6.4 Measure progress, 2.6.5 Modify schedule",
+                enablers: ["2.7.1 Execute plan", "2.8.1 Monitor work", "2.9.1 Manage changes"],
+                description: "Monitor performance, analyze variances, forecast completion",
+                tools: ["EVM (SV/SPI)", "Variance Analysis", "Trend Analysis", "Forecasting", "Performance Reviews"],
+                outputs: ["Work Performance Information", "Schedule Forecasts", "Change Requests", "Updates"],
+                approaches: {
+                    predictive: "SV/SPI variance analysis, formal change control",
+                    agile: "Daily standups, burndown/burnup charts, velocity trends",
+                    hybrid: "EVM + burn charts combined approach"
+                }
+            },
+            changeControl: {
+                title: "Integrated Change Control",
+                taskRef: "2.9.1 Manage changes, 2.8.1 Monitor work",
+                enablers: ["2.6.5 Modify schedule", "2.1.4 Recommend options", "2.11.1 Knowledge transfer"],
+                description: "Evaluate schedule changes, assess impacts, update baselines",
+                tools: ["Change Control Tools", "Impact Analysis", "CCB", "Configuration Management", "What-if Analysis"],
+                outputs: ["Approved Change Requests", "Updated Baseline", "Change Log", "Updated Documents"],
+                approaches: {
+                    predictive: "Formal CCB workflow with detailed impact analysis",
+                    agile: "Incorporate changes into next iteration/backlog",
+                    hybrid: "CRs for baseline items + agile for team scope"
+                }
+            },
+            communications: {
+                title: "Monitor Communications",
+                taskRef: "1.1 Stakeholder engagement, 1.2 Manage expectations",
+                enablers: ["2.6.4 Measure progress", "2.6.6 Coordinate projects", "2.8.1 Monitor work"],
+                description: "Performance reporting, stakeholder communication, tailor to audience",
+                tools: ["Status Reports", "Dashboards", "Variance Analysis", "Information Radiators", "Meetings"],
+                outputs: ["Performance Reports", "Schedule Reports", "Stakeholder Communications"],
+                approaches: {
+                    predictive: "Gantt charts, milestone reports, EVM dashboards",
+                    agile: "Burn charts, velocity charts, information radiators",
+                    hybrid: "Both views with mixed reporting approaches"
+                }
+            },
+            stakeholderMgmt: {
+                title: "Manage Stakeholder Engagement",
+                taskRef: "1.1 Engage stakeholders, 1.2 Manage expectations",
+                enablers: ["2.6.6 Coordinate operations", "2.8.1 Monitor work", "2.10.1 Closure"],
+                description: "Communicate status, manage expectations, resolve conflicts",
+                tools: ["Meetings", "Communication Methods", "Conflict Resolution", "Stakeholder Analysis", "Feedback Loops"],
+                outputs: ["Stakeholder Communications", "Updated Register", "Issue Logs"],
+                approaches: {
+                    predictive: "Formal meetings, staged reviews, gate approvals",
+                    agile: "Daily syncs, demos, continuous feedback",
+                    hybrid: "Mixed engagement with cadence + gates"
+                }
+            },
+            riskPlanning: {
+                title: "Plan Risk Responses",
+                taskRef: "2.5.1 Identify risks, 2.5.2 Implement responses",
+                enablers: ["2.6.1 Estimate tasks", "2.6.3 Prepare methodology", "2.9.1 Manage changes"],
+                description: "Identify schedule risks, develop responses, add reserves",
+                tools: ["Risk Analysis", "Reserve Analysis", "Decision Trees", "Monte Carlo", "Risk Register"],
+                outputs: ["Risk Register Updates", "Risk Response Plans", "Schedule Updates", "Reserve Analysis"],
+                approaches: {
+                    predictive: "Add risk response activities/reserves, formal planning",
+                    agile: "Manage risk via short cycles, frequent inspect-adapt",
+                    hybrid: "Both reserves + short cycles"
+                }
+            },
+            riskMonitoring: {
+                title: "Monitor Risks",
+                taskRef: "2.5.2 Implement responses, 2.5.3 Communicate risks",
+                enablers: ["2.6.5 Modify schedule", "2.9.1 Manage changes", "2.8.1 Monitor work"],
+                description: "Monitor triggers, implement responses, track buffer consumption",
+                tools: ["Risk Reassessment", "Reserve Analysis", "Risk Reviews", "Trend Analysis"],
+                outputs: ["Updated Risk Register", "Schedule Updates", "Risk Response Actions"],
+                approaches: {
+                    predictive: "Risk reserves, formal reviews, buffer management",
+                    agile: "Daily impediment management, sprint reviews",
+                    hybrid: "Mixed approach based on risk criticality"
+                }
+            },
+            performanceReporting: {
+                title: "Performance Reporting",
+                taskRef: "2.8.1 Monitor work, 2.6.4 Measure progress",
+                enablers: ["2.10.1 Closure", "2.11.1 Knowledge transfer", "1.1 Stakeholder engagement"],
+                description: "Quality assurance for schedule integrity, transparency",
+                tools: ["EVM", "Forecasting Methods", "Performance Reviews", "Data Analysis"],
+                outputs: ["Work Performance Reports", "Forecasts", "Quality Reports"],
+                approaches: {
+                    predictive: "Variance analysis, trend analysis, S-curves",
+                    agile: "Burndown charts, velocity tracking, sprint reports",
+                    hybrid: "Combined reporting approaches"
+                }
+            },
+            coordination: {
+                title: "Coordinate Operations",
+                taskRef: "2.6.6 Coordinate with projects and operations",
+                enablers: ["2.8.1 Monitor work", "1.1 Stakeholder engagement", "2.10.1 Closure"],
+                description: "Ensure alignment across organizational boundaries",
+                tools: ["Dashboards", "Status Meetings", "Reviews", "Communication Plans"],
+                outputs: ["Coordination Updates", "Alignment Records", "Operational Integration"],
+                approaches: {
+                    predictive: "Formal coordination meetings and reviews",
+                    agile: "Cross-team coordination and dependencies",
+                    hybrid: "Mixed coordination mechanisms"
+                }
+            },
+            qualityControl: {
+                title: "Quality Control",
+                taskRef: "Quality management processes",
+                enablers: ["2.8.1 Monitor work", "2.6.4 Measure progress"],
+                description: "Ensure schedule deliverables meet quality standards",
+                tools: ["Quality Reviews", "Audits", "Inspections", "Statistical Analysis"],
+                outputs: ["Quality Reports", "Corrective Actions", "Process Improvements"],
+                approaches: {
+                    predictive: "Formal quality gates and reviews",
+                    agile: "Continuous quality improvement",
+                    hybrid: "Mixed quality approaches"
+                }
+            },
+            scheduleAdherence: {
+                title: "Schedule Adherence",
+                description: "Critical path management, variance control, baseline integrity",
+                metrics: ["SPI > 0.95", "Critical Path Stability", "Milestone Achievement"],
+                tools: ["CPM Analysis", "Float Management", "Baseline Control"]
+            },
+            resourceOptimization: {
+                title: "Resource Optimization",
+                description: "Efficiency maximization, capacity planning, leveling vs smoothing",
+                metrics: ["Resource Utilization %", "Leveling Effectiveness", "Cost Efficiency"],
+                tools: ["Resource Leveling", "Smoothing", "Capacity Analysis"]
+            },
+            stakeholderSatisfaction: {
+                title: "Stakeholder Communication",
+                description: "Expectation management, timely reporting, conflict resolution",
+                metrics: ["Stakeholder Satisfaction", "Communication Effectiveness", "Issue Resolution Time"],
+                tools: ["Communication Plans", "Feedback Systems", "Conflict Resolution"]
+            },
+            riskMitigation: {
+                title: "Risk Mitigation",
+                description: "Proactive response, buffer management, impact analysis",
+                metrics: ["Risk Response Effectiveness", "Buffer Consumption", "Impact Reduction"],
+                tools: ["Risk Monitoring", "Response Implementation", "Buffer Analysis"]
+            },
+            deliverableExcellence: {
+                title: "Deliverable Excellence",
+                description: "Quality standards, continuous improvement, lessons learned",
+                metrics: ["Quality Scores", "Defect Rates", "Customer Acceptance"],
+                tools: ["Quality Gates", "Reviews", "Improvement Processes"]
+            }
+        };
+
+        function showDetail(nodeId) {
+            const data = scheduleData[nodeId];
+            const panel = document.getElementById('detailPanel');
+            const content = document.getElementById('detailContent');
+            
+            let html = `<h3>${data.title}</h3>`;
+            
+            if (data.taskRef) {
+                html += `<div class="section"><span class="label">PMI Task Reference:</span>${data.taskRef}</div>`;
+            }
+            
+            if (data.enablers) {
+                html += `<div class="section"><span class="label">Related Enablers:</span><ul>`;
+                data.enablers.forEach(enabler => html += `<li>${enabler}</li>`);
+                html += `</ul></div>`;
+            }
+            
+            if (data.description) {
+                html += `<div class="section"><span class="label">Description:</span>${data.description}</div>`;
+            }
+            
+            if (data.tools) {
+                html += `<div class="section"><span class="label">Tools & Techniques:</span><ul>`;
+                data.tools.forEach(tool => html += `<li>${tool}</li>`);
+                html += `</ul></div>`;
+            }
+            
+            if (data.outputs) {
+                html += `<div class="section"><span class="label">Key Outputs:</span><ul>`;
+                data.outputs.forEach(output => html += `<li>${output}</li>`);
+                html += `</ul></div>`;
+            }
+            
+            if (data.approaches) {
+                html += `<div class="section"><span class="label">Development Approaches:</span>`;
+                html += `<div><strong>Predictive:</strong> ${data.approaches.predictive}</div>`;
+                html += `<div><strong>Agile:</strong> ${data.approaches.agile}</div>`;
+                html += `<div><strong>Hybrid:</strong> ${data.approaches.hybrid}</div></div>`;
+            }
+            
+            if (data.metrics) {
+                html += `<div class="section"><span class="label">Success Metrics:</span><ul>`;
+                data.metrics.forEach(metric => html += `<li>${metric}</li>`);
+                html += `</ul></div>`;
+            }
+            
+            content.innerHTML = html;
+            panel.style.display = 'block';
+        }
+        
+        function hideDetail() {
+            document.getElementById('detailPanel').style.display = 'none';
+        }
+        
+        // Add click outside to close
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('detailPanel');
+            if (!panel.contains(event.target) && !event.target.classList.contains('node')) {
+                hideDetail();
+            }
+        });
+    </script>
+</body>
+</html>
